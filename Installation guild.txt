@@ -1,0 +1,9 @@
+Open PowerShell or Command Prompt and copy the command below to install the required Library from python. (type CMD in the search bar to find the Command Prompt)
+
+python -m pip install numpy matplotlib pillow openpyxl pytesseract
+
+If you are using plot digitizer, it will gives you a Tesseract-OCR warning when you first time opening it.
+Install tesseract-ocr-w64-setup and then use the default installation location:
+C:\Users\YOURNAME\AppData\Local\Tesseract-OCR
+And when plot digitizer is asking for the location of Tesseract-OCR,
+select tesseract.exe in the folder and you are good to go! 
