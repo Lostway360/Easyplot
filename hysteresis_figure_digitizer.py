@@ -4681,6 +4681,9 @@ def create_easy_plot_figure(
 					label=f"{SERIES_OWNER_PREFIX}{label}",
 			)
 
+	# Each entry is (label, x, y) for one average line, saved to CSV alongside the graph.
+	average_series = []
+	figure.average_series = average_series
 	label_counts = {}
 	for group in groups:
 		for name, *_ in group["series"]:
@@ -4838,6 +4841,7 @@ def create_easy_plot_figure(
 			average_x, average_y = average_of_curves(curves)
 			average_color = colors[(color_offset + series_index) % len(colors)]
 			average_label = f"Average ({layer_suffix})" if layer_suffix else "Average"
+			average_series.append((average_label, average_x, average_y))
 			axis.plot(
 				average_x,
 				average_y,
@@ -4969,6 +4973,17 @@ def easy_plot_energy_csv_columns(groups, cumulative=False):
 			cycle_numbers, energies = calculate_cycle_energy(x, y, cumulative)
 			columns.append((series_header("Cycle", label), cycle_numbers))
 			columns.append((series_header(energy_title, label), energies))
+	return columns
+
+
+def easy_plot_average_csv_columns(groups, average_series):
+	# Each average line gets an X column and a Y column, with the same headers as the other Easy Plot CSVs.
+	x_label = next((group["x_label"] for group in groups if group["x_label"]), "X")
+	y_label = next((group["y_label"] for group in groups if group["y_label"]), "Y")
+	columns = []
+	for label, x, y in average_series:
+		columns.append((series_header(x_label, label), x))
+		columns.append((series_header(y_label, label), y))
 	return columns
 
 
@@ -7006,7 +7021,8 @@ HELP_TOPICS = (
 		"and 4th cycle peak plot (and each overlay layer), one solid series that is the point-by-point mean of the "
 		"curves that graph draws (envelope or 4th cycle points for those graphs), in their recorded order. Curves "
 		"of different length are linearly interpolated onto the first curve's point count. The raw curves are "
-		"drawn transparent. Scatter and bar plots get no average line. "
+		"drawn transparent. Scatter and bar plots get no average line. Each average line is also saved to a CSV "
+		"file named with the time it was created, next to the graph. "
 		"Adjust axes sets bounds and tick "
 		"intervals; leave blank for automatic values.",
 	),
@@ -8904,6 +8920,7 @@ def pick_sheet_range(parent, path, sheet_name, initial=None):
 
 def run_easy_plot_gui():
 	import tkinter as tk
+	from datetime import datetime
 	from tkinter import filedialog, messagebox, ttk
 
 	plt.switch_backend("Agg")
@@ -9418,6 +9435,24 @@ def run_easy_plot_gui():
 							)
 						else:
 							status_var.set(f"Saved {output_path} and {csv_path}")
+					average_series = getattr(figure, "average_series", [])
+					if average_series:
+						# The timestamp keeps repeated saves of the same graph from overwriting each other.
+						stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+						average_csv_path = output_path.parent / f"average_{graph_name}_{stamp}.csv"
+						try:
+							write_wide_csv(
+								average_csv_path,
+								easy_plot_average_csv_columns(plot_groups, average_series),
+							)
+						except (OSError, ValueError) as error:
+							messagebox.showerror(
+								"Could not save average data",
+								f"Could not save average data to:\n{average_csv_path}\n\n{error}",
+								parent=root,
+							)
+						else:
+							status_var.set(f"Saved {output_path} and {average_csv_path}")
 
 	def poll_events():
 		try:
