@@ -2578,6 +2578,13 @@ def connect_legend_selection(canvas, selection, multi_var, on_change, renames, s
 	apply_legend_renames(figure, renames)
 
 	def rename_entry(key):
+		# The double-click press starts a legend drag, but the modal dialog swallows the
+		# release, so the legend would keep following the mouse. Reset the drag state first.
+		for axis in figure.axes:
+			legend = axis.get_legend()
+			if legend is not None and legend.get_draggable():
+				legend.set_draggable(False)
+				legend.set_draggable(True)
 		current = renames.get(key, key)
 		new_name = simpledialog.askstring(
 			"Rename legend entry",
